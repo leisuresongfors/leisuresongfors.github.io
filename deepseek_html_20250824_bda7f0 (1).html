@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药物管理与配药提醒系统</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --warning: #f5a623;
+            --danger: #d0021b;
+            --success: #7ed321;
+            --light: #f9f9f9;
+            --dark: #333333;
+            --gray: #e1e1e1;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        
+        @media (min-width: 992px) {
+            .main-content {
+                flex-direction: row;
+            }
+            
+            .med-form {
+                flex: 1;
+                margin-right: 20px;
+            }
+            
+            .med-list {
+                flex: 2;
+            }
+        }
+        
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--gray);
+            color: var(--primary);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--gray);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #3a7bc8;
+        }
+        
+        .med-card {
+            background: var(--light);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+        
+        .med-name {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+        
+        .med-name.warning {
+            color: var(--danger);
+        }
+        
+        .med-purpose {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .med-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .med-detail {
+            font-size: 14px;
+        }
+        
+        .med-detail strong {
+            color: #555;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        
+        .status-normal {
+            background: #e6f7ee;
+            color: var(--success);
+        }
+        
+        .status-warning {
+            background: #fef7ec;
+            color: var(--warning);
+        }
+        
+        .status-danger {
+            background: #feeceb;
+            color: var(--danger);
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            color: #999;
+            font-size: 18px;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .delete-btn:hover {
+            color: var(--danger);
+            background: rgba(208, 2, 27, 0.1);
+        }
+        
+        .refill-btn {
+            background: var(--success);
+            padding: 8px 12px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        .refill-btn:hover {
+            background: #6cbf47;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+        
+        .alert-banner {
+            background: var(--warning);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .alert-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .summary-card {
+            background: white;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .summary-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .refill-summary-btn {
+            background: var(--warning);
+            margin-top: 10px;
+        }
+        
+        .refill-summary-btn:hover {
+            background: #e5971c;
+        }
+        
+        .med-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .total-meds {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .secondary-btn {
+            background: #f1f1f1;
+            color: #333;
+        }
+        
+        .secondary-btn:hover {
+            background: #e2e2e2;
+        }
+        
+        .share-btn {
+            background: #9b59b6;
+        }
+        
+        .share-btn:hover {
+            background: #8e44ad;
+        }
+        
+        .criteria {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .share-options {
+            margin-top: 15px;
+        }
+        
+        .share-link {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--gray);
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        
+        .refill-modal-content {
+            max-width: 400px;
+        }
+        
+        .refill-input {
+            margin-bottom: 15px;
+        }
+        
+        .date-info {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>药物管理与配药提醒系统</h1>
+            <p class="subtitle">跟踪您的药物库存，及时接收补充提醒</p>
+        </header>
+        
+        <div class="alert-banner hidden" id="refillAlert">
+            <span id="alertText">您有药物需要尽快补充！</span>
+            <button class="alert-close" onclick="closeAlert()">×</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="med-form">
+                <h2 class="section-title">添加新药物</h2>
+                <form id="medicineForm">
+                    <div class="form-group">
+                        <label for="medName">药物名称</label>
+                        <input type="text" id="medName" required placeholder="例如：阿司匹林">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="medPurpose">主要用途</label>
+                        <input type="text" id="medPurpose" required placeholder="例如：降血压">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="pillsPerBox">每盒片数</label>
+                        <input type="number" id="pillsPerBox" min="1" required placeholder="例如：30">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dailyDose">每日服用片数</label>
+                        <input type="number" id="dailyDose" min="1" required placeholder="例如：2">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="boxesInStock">库存盒数</label>
+                        <input type="number" id="boxesInStock" min="0" required placeholder="例如：3">
+                    </div>
+                    
+                    <div class="criteria">预警条件：剩余药量≤7天或库存盒数≤2盒</div>
+                    
+                    <button type="submit">添加药物</button>
+                </form>
+                
+                <div class="summary-card">
+                    <div class="summary-title">当前药物概况</div>
+                    <div class="summary-item">
+                        <span>药物总数:</span>
+                        <span id="totalMeds">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>需要补充的药物:</span>
+                        <span id="needRefill">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>库存正常的药物:</span>
+                        <span id="normalStock">0</span>
+                    </div>
+                    <button class="refill-summary-btn" onclick="showRefillList()">查看需要补充的药物</button>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="secondary-btn" onclick="resetToDefault()">重置为默认药物</button>
+                    <button class="secondary-btn" onclick="clearAll()">清除所有药物</button>
+                    <button class="share-btn" onclick="showShareModal()">分享数据</button>
+                </div>
+            </div>
+            
+            <div class="med-list">
+                <div class="med-header">
+                    <h2 class="section-title">我的药物列表</h2>
+                    <div class="total-meds" id="medCount">共0种药物</div>
+                </div>
+                <div id="medicinesContainer">
+                    <div class="empty-state" id="emptyState">
+                        <p>尚未添加任何药物</p>
+                        <p>请使用左侧表单添加您的药物信息</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分享模态框 -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>分享药物数据</h3>
+                <button class="close-modal" onclick="closeModal('shareModal')">×</button>
+            </div>
+            <p>复制下面的链接分享给其他人：</p>
+            <input type="text" class="share-link" id="shareLink" readonly>
+            <div class="share-options">
+                <button onclick="copyShareLink()">复制链接</button>
+                <button class="secondary-btn" onclick="closeModal('shareModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 补充库存模态框 -->
+    <div class="modal" id="refillModal">
+        <div class="modal-content refill-modal-content">
+            <div class="modal-header">
+                <h3 id="refillModalTitle">补充库存</h3>
+                <button class="close-modal" onclick="closeModal('refillModal')">×</button>
+            </div>
+            <div class="refill-input">
+                <label for="refillAmount">补充盒数:</label>
+                <input type="number" id="refillAmount" min="1" value="1">
+            </div>
+            <div class="share-options">
+                <button onclick="confirmRefill()">确认补充</button>
+                <button class="secondary-btn" onclick="closeModal('refillModal')">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 存储药物数据
+        let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+        const refillAlert = document.getElementById('refillAlert');
+        const alertText = document.getElementById('alertText');
+        const emptyState = document.getElementById('emptyState');
+        let currentRefillId = null;
+        
+        // 默认药物数据
+        const defaultMedicines = [
+            {
+                id: 1,
+                name: "非奈列酮",
+                purpose: "降尿白蛋白",
+                pillsPerBox: 14,
+                dailyDose: 2,
+                boxesInStock: 5,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 2,
+                name: "复方α酮酸片",
+                purpose: "延缓肾损伤",
+                pillsPerBox: 100,
+                dailyDose: 12,
+                boxesInStock: 2,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 3,
+                name: "阿托伐他汀钙片",
+                purpose: "冠心病",
+                pillsPerBox: 7,
+                dailyDose: 1,
+                boxesInStock: 4,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 4,
+                name: "硝苯地平",
+                purpose: "降压药",
+                pillsPerBox: 14,
+                dailyDose: 1,
+                boxesInStock: 8,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 5,
+                name: "卡维地洛",
+                purpose: "降压药",
+                pillsPerBox: 28,
+                dailyDose: 2,
+                boxesInStock: 2,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 6,
+                name: "达格列净",
+                purpose: "降糖药",
+                pillsPerBox: 14,
+                dailyDose: 1,
+                boxesInStock: 2,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            },
+            {
+                id: 7,
+                name: "骨化三醇",
+                purpose: "骨质疏松",
+                pillsPerBox: 20,
+                dailyDose: 1,
+                boxesInStock: 9,
+                refillThreshold: 7,
+                minBoxThreshold: 2
+            }
+        ];
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 如果本地存储中没有药物数据，添加默认药物
+            if (medicines.length === 0) {
+                medicines = [...defaultMedicines];
+                saveMedicines();
+            }
+            
+            renderMedicines();
+            checkRefillNeeded();
+            updateSummary();
+        });
+        
+        // 表单提交处理
+        document.getElementById('medicineForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const medName = document.getElementById('medName').value.trim();
+            const medPurpose = document.getElementById('medPurpose').value.trim();
+            const pillsPerBox = parseInt(document.getElementById('pillsPerBox').value);
+            const dailyDose = parseInt(document.getElementById('dailyDose').value);
+            const boxesInStock = parseInt(document.getElementById('boxesInStock').value);
+            
+            // 检查是否已存在相同名称的药物
+            const existingIndex = medicines.findIndex(med => 
+                med.name.toLowerCase() === medName.toLowerCase()
+            );
+            
+            if (existingIndex !== -1) {
+                // 更新现有药物的库存
+                medicines[existingIndex].boxesInStock += boxesInStock;
+                alert(`已更新"${medName}"的库存，当前库存: ${medicines[existingIndex].boxesInStock}盒`);
+            } else {
+                // 创建新药物对象
+                const medicine = {
+                    id: Date.now(), // 使用时间戳作为唯一ID
+                    name: medName,
+                    purpose: medPurpose,
+                    pillsPerBox: pillsPerBox,
+                    dailyDose: dailyDose,
+                    boxesInStock: boxesInStock,
+                    refillThreshold: 7, // 默认7天预警
+                    minBoxThreshold: 2  // 默认2盒预警
+                };
+                
+                // 添加到数组
+                medicines.push(medicine);
+            }
+            
+            saveMedicines();
+            renderMedicines();
+            checkRefillNeeded();
+            updateSummary();
+            
+            // 重置表单
+            this.reset();
+        });
+        
+        // 保存到本地存储
+        function saveMedicines() {
+            localStorage.setItem('medicines', JSON.stringify(medicines));
+        }
+        
+        // 计算预警日期
+        function calculateWarningDate(daysLeft) {
+            const today = new Date();
+            const warningDate = new Date(today);
+            warningDate.setDate(today.getDate() + daysLeft);
+            return warningDate.toLocaleDateString('zh-CN');
+        }
+        
+        // 渲染药物列表
+        function renderMedicines() {
+            const container = document.getElementById('medicinesContainer');
+            const medCount = document.getElementById('medCount');
+            
+            if (medicines.length === 0) {
+                emptyState.classList.remove('hidden');
+                container.innerHTML = '';
+                container.appendChild(emptyState);
+                medCount.textContent = '共0种药物';
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            container.innerHTML = '';
+            medCount.textContent = `共${medicines.length}种药物`;
+            
+            medicines.forEach(med => {
+                // 计算总药片数和剩余天数
+                const totalPills = med.pillsPerBox * med.boxesInStock;
+                const daysLeft = Math.floor(totalPills / med.dailyDose);
+                
+                // 计算预警日期
+                const warningDate = calculateWarningDate(daysLeft - med.refillThreshold);
+                
+                // 确定状态 - 检查两个条件
+                let statusClass, statusText;
+                let needsWarning = false;
+                
+                if (daysLeft <= 0) {
+                    statusClass = 'status-danger';
+                    statusText = '急需补充！';
+                    needsWarning = true;
+                } else if (daysLeft <= med.refillThreshold || med.boxesInStock <= med.minBoxThreshold) {
+                    statusClass = 'status-warning';
+                    
+                    // 根据具体条件生成状态文本
+                    if (daysLeft <= med.refillThreshold && med.boxesInStock <= med.minBoxThreshold) {
+                        statusText = `剩余 ${daysLeft} 天，仅 ${med.boxesInStock} 盒`;
+                    } else if (daysLeft <= med.refillThreshold) {
+                        statusText = `剩余 ${daysLeft} 天，需要补充`;
+                    } else {
+                        statusText = `仅 ${med.boxesInStock} 盒，需要补充`;
+                    }
+                    
+                    needsWarning = true;
+                } else {
+                    statusClass = 'status-normal';
+                    statusText = `剩余 ${daysLeft} 天`;
+                }
+                
+                // 创建药物卡片
+                const card = document.createElement('div');
+                card.className = 'med-card';
+                card.innerHTML = `
+                    <div class="med-name ${needsWarning ? 'warning' : ''}">${med.name}</div>
+                    <div class="med-purpose">${med.purpose}</div>
+                    <div class="med-details">
+                        <div class="med-detail"><strong>每盒片数:</strong> ${med.pillsPerBox} 片</div>
+                        <div class="med-detail"><strong>每日服用:</strong> ${med.dailyDose} 片/天</div>
+                        <div class="med-detail"><strong>库存盒数:</strong> ${med.boxesInStock} 盒</div>
+                        <div class="med-detail"><strong>总药片数:</strong> ${totalPills} 片</div>
+                        <div class="med-detail"><strong>剩余天数:</strong> ${daysLeft} 天</div>
+                        <div class="med-detail"><strong>预计预警日期:</strong> ${warningDate}</div>
+                    </div>
+                    <div class="status ${statusClass}">${statusText}</div>
+                    <button class="refill-btn" onclick="openRefillModal(${med.id})">补充库存</button>
+                    <button class="delete-btn" onclick="deleteMedicine(${med.id})">×</button>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // 打开补充库存模态框
+        function openRefillModal(id) {
+            currentRefillId = id;
+            const medicine = medicines.find(med => med.id === id);
+            if (medicine) {
+                document.getElementById('refillModalTitle').textContent = `补充 ${medicine.name} 库存`;
+                document.getElementById('refillAmount').value = 1;
+                document.getElementById('refillModal').style.display = 'flex';
+            }
+        }
+        
+        // 确认补充库存
+        function confirmRefill() {
+            if (currentRefillId) {
+                const amount = parseInt(document.getElementById('refillAmount').value);
+                if (amount > 0) {
+                    const medicineIndex = medicines.findIndex(med => med.id === currentRefillId);
+                    if (medicineIndex !== -1) {
+                        medicines[medicineIndex].boxesInStock += amount;
+                        saveMedicines();
+                        renderMedicines();
+                        checkRefillNeeded();
+                        updateSummary();
+                        alert(`已成功补充 ${amount} 盒 ${medicines[medicineIndex].name}`);
+                    }
+                }
+                closeModal('refillModal');
+            }
+        }
+        
+        // 删除药物
+        function deleteMedicine(id) {
+            if (confirm('确定要删除这种药物吗？')) {
+                medicines = medicines.filter(med => med.id !== id);
+                saveMedicines();
+                renderMedicines();
+                checkRefillNeeded();
+                updateSummary();
+            }
+        }
+        
+        // 检查是否需要补充药物
+        function checkRefillNeeded() {
+            const needsRefill = medicines.some(med => {
+                const totalPills = med.pillsPerBox * med.boxesInStock;
+                const daysLeft = Math.floor(totalPills / med.dailyDose);
+                return daysLeft <= med.refillThreshold || med.boxesInStock <= med.minBoxThreshold;
+            });
+            
+            if (needsRefill) {
+                refillAlert.classList.remove('hidden');
+                
+                // 找出急需补充的药物
+                const urgentMeds = medicines.filter(med => {
+                    const totalPills = med.pillsPerBox * med.boxesInStock;
+                    const daysLeft = Math.floor(totalPills / med.dailyDose);
+                    return daysLeft <= med.refillThreshold || med.boxesInStock <= med.minBoxThreshold;
+                }).map(med => med.name);
+                
+                alertText.textContent = `以下药物需要补充: ${urgentMeds.join(', ')}`;
+            } else {
+                refillAlert.classList.add('hidden');
+            }
+        }
+        
+        // 更新摘要信息
+        function updateSummary() {
+            document.getElementById('totalMeds').textContent = medicines.length;
+            
+            const needRefillCount = medicines.filter(med => {
+                const totalPills = med.pillsPerBox * med.boxesInStock;
+                const daysLeft = Math.floor(totalPills / med.dailyDose);
+                return daysLeft <= med.refillThreshold || med.boxesInStock <= med.minBoxThreshold;
+            }).length;
+            
+            document.getElementById('needRefill').textContent = needRefillCount;
+            document.getElementById('normalStock').textContent = medicines.length - needRefillCount;
+        }
+        
+        // 显示需要补充的药物列表
+        function showRefillList() {
+            const refillMeds = medicines.filter(med => {
+                const totalPills = med.pillsPerBox * med.boxesInStock;
+                const daysLeft = Math.floor(totalPills / med.dailyDose);
+                return daysLeft <= med.refillThreshold || med.boxesInStock <= med.minBoxThreshold;
+            });
+            
+            if (refillMeds.length === 0) {
+                alert('目前没有需要补充的药物，所有药物库存充足！');
+                return;
+            }
+            
+            let message = "需要补充的药物:\n\n";
+            refillMeds.forEach(med => {
+                const totalPills = med.pillsPerBox * med.boxesInStock;
+                const daysLeft = Math.floor(totalPills / med.dailyDose);
+                const warningDate = calculateWarningDate(daysLeft - med.refillThreshold);
+                
+                let reason = "";
+                if (daysLeft <= med.refillThreshold && med.boxesInStock <= med.minBoxThreshold) {
+                    reason = `剩余 ${daysLeft} 天，仅 ${med.boxesInStock} 盒 (预计 ${warningDate} 预警)`;
+                } else if (daysLeft <= med.refillThreshold) {
+                    reason = `剩余 ${daysLeft} 天 (预计 ${warningDate} 预警)`;
+                } else {
+                    reason = `仅 ${med.boxesInStock} 盒`;
+                }
+                
+                message += `${med.name} - ${reason}\n`;
+            });
+            
+            alert(message);
+        }
+        
+        // 显示分享模态框
+        function showShareModal() {
+            // 生成分享链接
+            const dataStr = JSON.stringify(medicines);
+            const base64Data = btoa(encodeURIComponent(dataStr));
+            const shareLink = `${window.location.origin}${window.location.pathname}?data=${base64Data}`;
+            
+            document.getElementById('shareLink').value = shareLink;
+            document.getElementById('shareModal').style.display = 'flex';
+        }
+        
+        // 复制分享链接
+        function copyShareLink() {
+            const shareLink = document.getElementById('shareLink');
+            shareLink.select();
+            document.execCommand('copy');
+            alert('链接已复制到剪贴板！');
+        }
+        
+        // 关闭模态框
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        // 重置为默认药物
+        function resetToDefault() {
+            if (confirm('确定要重置为默认药物列表吗？当前数据将会被覆盖。')) {
+                medicines = [...defaultMedicines];
+                saveMedicines();
+                renderMedicines();
+                checkRefillNeeded();
+                updateSummary();
+            }
+        }
+        
+        // 清除所有药物
+        function clearAll() {
+            if (confirm('确定要清除所有药物数据吗？此操作不可撤销。')) {
+                medicines = [];
+                saveMedicines();
+                renderMedicines();
+                checkRefillNeeded();
+                updateSummary();
+            }
+        }
+        
+        // 关闭提醒
+        function closeAlert() {
+            refillAlert.classList.add('hidden');
+        }
+        
+        // 检查URL参数并加载数据
+        function checkUrlParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const dataParam = urlParams.get('data');
+            
+            if (dataParam) {
+                try {
+                    const decodedData = decodeURIComponent(atob(dataParam));
+                    const sharedMedicines = JSON.parse(decodedData);
+                    
+                    if (confirm('检测到共享数据，是否加载？')) {
+                        medicines = sharedMedicines;
+                        saveMedicines();
+                        renderMedicines();
+                        checkRefillNeeded();
+                        updateSummary();
+                        
+                        // 清除URL参数
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }
+                } catch (e) {
+                    console.error('加载共享数据失败:', e);
+                }
+            }
+        }
+        
+        // 页面加载时检查URL参数
+        window.addEventListener('load', checkUrlParams);
+    </script>
+</body>
+</html>
